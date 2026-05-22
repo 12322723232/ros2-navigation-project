@@ -1,0 +1,204 @@
+# FishBot ROS2 仿真与键盘控制说明
+
+本工程提供一个基于 **ROS 2 Humble + Gazebo** 的差速小车（FishBot）仿真环境，包括：
+- 自定义房间场景（带方块和圆柱障碍物）
+- 带激光雷达、IMU、相机等传感器的小车
+- 通过 `/cmd_vel` 话题控制小车运动（支持键盘遥控）
+
+本文档从 **解压工作空间 → 编译 → 启动仿真 → 键盘控制小车** 全流程给出命令。
+
+---
+
+## 0. 环境要求
+
+- 操作系统：推荐 **Ubuntu 22.04**
+- ROS 版本：**ROS 2 Humble**
+- 已正确安装 ROS 2（例如 `ros-humble-desktop`）
+
+每次打开新终端使用 ROS 2 前，先执行：
+
+```bash
+source /opt/ros/humble/setup.bash
+1. 解压工作空间
+
+假设你拿到的压缩包为：
+
+fishbot_ros2_ws.zip
+
+
+且放在用户家目录 ~ 下：
+
+cd ~
+unzip fishbot_ros2_ws.zip
+
+
+解压后，工作空间目录结构大致为：
+
+~/ros2_ws/
+  ├── src/
+  │   └── fishbot_description/
+  ├── CMakeLists.txt
+  └── ...
+
+
+如需确认：
+
+cd ~/ros2_ws
+ls
+
+2. 安装依赖（只需执行一次）
+source /opt/ros/humble/setup.bash
+
+sudo apt update
+sudo apt install \
+  ros-humble-gazebo-ros-pkgs \
+  ros-humble-gazebo-ros2-control \
+  ros-humble-ros2-control \
+  ros-humble-ros2-controllers \
+  ros-humble-joint-state-publisher \
+  ros-humble-teleop-twist-keyboard \
+  ros-humble-xacro
+
+3. 编译工作空间
+
+在工作空间根目录 ros2_ws 下执行：
+
+cd ~/ros2_ws
+
+# 加载 ROS 2 环境
+source /opt/ros/humble/setup.bash
+
+# 编译
+colcon build --symlink-install
+
+
+编译结束后（看到类似 Summary: 1 package finished）：
+
+# 加载当前工作空间
+source install/setup.bash
+
+
+以后每次打开新终端想使用该工作空间时，建议执行：
+
+cd ~/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+4. 启动仿真（Gazebo + FishBot）
+
+在一个终端中执行：
+
+cd ~/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+ros2 launch fishbot_description fishbot_gazebo.launch.py
+
+
+说明：
+
+会启动 Gazebo 仿真窗口；
+
+场景中包含：地面、两个障碍物（方块和圆柱）以及 FishBot 小车；
+
+该终端请保持运行，不要关闭。
+
+5. 用键盘遥控小车
+5.1 确认控制话题 /cmd_vel
+
+在 第二个终端 中执行：
+
+cd ~/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+ros2 topic list | grep cmd_vel
+
+
+正常情况下应看到：
+
+/cmd_vel
+
+5.2 方式 A：命令行直接发速度（测试用）
+ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist \
+  "{linear: {x: 0.2}, angular: {z: 0.0}}"
+
+
+小车会在 Gazebo 中向前行驶。
+
+修改为左转：
+
+ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist \
+  "{linear: {x: 0.1}, angular: {z: 0.5}}"
+
+5.3 方式 B：键盘遥控（推荐）
+
+确认已安装 teleop_twist_keyboard（第 2 步已安装）后，在第二个终端执行：
+
+cd ~/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+ros2 run teleop_twist_keyboard teleop_twist_keyboard \
+  --ros-args -r cmd_vel:=/cmd_vel
+
+
+终端会显示类似如下的控制提示（示意）：
+
+i：前进
+
+,：后退
+
+j：左转
+
+l：右转
+
+k：停止
+
+按键盘控制时，同时观察 Gazebo 窗口中的小车运动即可。
+
+6. 重置仿真
+方法一：终端重启仿真（简单粗暴）
+
+在运行 ros2 launch ... 的终端中按 Ctrl + C 结束仿真，然后重新执行：
+
+cd ~/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+ros2 launch fishbot_description fishbot_gazebo.launch.py
+
+
+小车与世界状态将恢复初始。
+
+方法二：Gazebo 界面重置
+
+在 Gazebo 窗口中可以使用：
+
+菜单 Edit -> Reset Model Poses：只重置模型姿态；
+
+菜单 Edit -> Reset World：重置仿真时间和模型状态；
+
+底部工具栏中“重置世界 / 重置模型”图标按钮。
+
+7. 常用命令速查表
+# 每个终端都要先：
+source /opt/ros/humble/setup.bash
+
+# 进入工作空间并加载
+cd ~/ros2_ws
+source install/setup.bash
+
+# 启动仿真
+ros2 launch fishbot_description fishbot_gazebo.launch.py
+
+# 查看速度控制话题
+ros2 topic list | grep cmd_vel
+
+# 直线向前
+ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist \
+  "{linear: {x: 0.2}, angular: {z: 0.0}}"
+
+# 键盘控制
+ros2 run teleop_twist_keyboard teleop_twist_keyboard \
+  --ros-args -r cmd_vel:=/cmd_vel
