@@ -1,2 +1,2 @@
 # ros2-navigation-project
-简单的小车控制，通过终端命令控制小车行动，本项目是一个基于 ROS 2 + Gazebo 的差速小车仿真，核心为工作空间下的 ros2功能包，并集成 Gazebo 传感器插件与 ros2_control 配置，提供一套可在 Gazebo 中直接启动的仿真环境。
+Simple car control via terminal commands. This project is a differential drive car simulation based on ROS 2 + Gazebo, with the core being a ROS 2 package in the workspace, integrating Gazebo sensor plugins and ros2_control configurations to provide a fully functional simulation environment directly launchable in Gazebo.
